@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El poder del ahora: análisis de datos en tiempo real</title>
+<style>
+:root{
+  --papel:#F3F6FA;
+  --tinta:#14213D;
+  --tinta-2:#4A5673;
+  --linea:#D5DCE8;
+  --ahora:#E5386D;      /* el presente: datos frescos, tiempo real */
+  --ahora-suave:#FCE4EC;
+  --historia:#1D7A8C;   /* el pasado: histórico, batch */
+  --historia-suave:#DDF0F3;
+  --alerta:#F2A900;
+  --blanco:#FFFFFF;
+  --display:"Avenir Next Condensed","Avenir Next","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --texto:"Avenir Next","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --codigo:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#0B1226;overflow:hidden;font-family:var(--texto);color:var(--tinta)}
+#escenario{position:fixed;left:50%;top:50%;width:1280px;height:720px;transform-origin:0 0;background:var(--papel);overflow:hidden}
+
+/* ---------- diapositivas ---------- */
+.slide{position:absolute;inset:0;padding:64px 80px 84px;display:none;flex-direction:column}
+.slide.activa{display:flex}
+.slide h2{font-family:var(--display);font-weight:700;font-size:54px;line-height:1.05;letter-spacing:-.5px;margin:0 0 28px;max-width:1000px}
+.slide p{font-size:24px;line-height:1.45;margin:0 0 16px;max-width:980px}
+.slide .nota{font-size:18px;color:var(--tinta-2)}
+.cuerpo{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.ahora{color:var(--ahora)} .historia{color:var(--historia)}
+a{color:var(--historia);text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--alerta);outline-offset:3px}
+
+/* portada */
+.portada{background:var(--tinta);color:var(--blanco);justify-content:space-between}
+.portada h1{font-family:var(--display);font-weight:700;font-size:128px;line-height:.92;letter-spacing:-2.5px;margin:0}
+.portada .sub{font-size:30px;line-height:1.3;max-width:760px;color:#C9D3E8;margin-top:26px}
+.portada .meta{font-size:19px;color:#9AA8C7;line-height:1.5}
+.reloj{font-family:var(--codigo);font-size:44px;color:var(--ahora);font-variant-numeric:tabular-nums}
+.reloj small{display:block;font-family:var(--texto);font-size:18px;color:#9AA8C7;margin-top:8px;max-width:420px;line-height:1.4}
+.portada .fila{display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
+
+/* piezas */
+.slide p.definicion{font-family:var(--display);font-size:42px;line-height:1.2;font-weight:500;max-width:1040px;margin-bottom:36px}
+.slide p.cita{border-left:6px solid var(--ahora);padding:6px 0 6px 26px;font-size:25px;line-height:1.45;max-width:900px;color:var(--tinta-2)}
+.slide p.cita cite{display:block;font-style:normal;font-size:19px;margin-top:10px;color:var(--tinta)}
+
+table.comp{border-collapse:collapse;width:100%;font-size:23px}
+table.comp th,table.comp td{text-align:left;padding:16px 20px;border-bottom:1px solid var(--linea);vertical-align:top}
+table.comp thead th{font-family:var(--display);font-size:26px;border-bottom:3px solid var(--tinta)}
+table.comp tbody th{font-weight:600;color:var(--tinta-2);width:20%}
+table.comp .c-h{background:var(--historia-suave)} table.comp .c-a{background:var(--ahora-suave)}
+
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.panel{background:var(--blanco);padding:28px 30px;border-top:6px solid var(--tinta)}
+.panel.h{border-top-color:var(--historia)} .panel.a{border-top-color:var(--ahora)} .panel.al{border-top-color:var(--alerta)}
+.panel h3{font-family:var(--display);font-size:32px;line-height:1.1;margin:0 0 14px}
+.panel p,.panel li{font-size:22px;line-height:1.4}
+.panel ul{margin:0;padding-left:22px} .panel li{margin-bottom:8px}
+.panel .ref{font-size:16px;color:var(--tinta-2);margin:14px 0 0}
+.panel .pregunta{font-style:italic;color:var(--tinta-2);margin:14px 0 0}
+
+ol.ingredientes{list-style:none;margin:0;padding:0;counter-reset:i}
+ol.ingredientes li{counter-increment:i;display:grid;grid-template-columns:70px 360px 1fr;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--linea);font-size:23px}
+ol.ingredientes li::before{content:counter(i);font-family:var(--display);font-size:44px;font-weight:700;color:var(--ahora)}
+ol.ingredientes b{font-family:var(--display);font-size:28px}
+
+ul.lista{list-style:none;margin:0;padding:0}
+ul.lista li{padding:15px 0;border-bottom:1px solid var(--linea);font-size:23px;display:grid;grid-template-columns:330px 1fr;gap:20px;align-items:baseline}
+ul.lista b{font-family:var(--display);font-size:27px}
+
+/* tubería */
+.tuberia{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:stretch;margin:6px 0 30px}
+.tuberia .flecha{display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--tinta-2)}
+.tuberia .panel{border-top-width:0;border-left:6px solid var(--ahora)}
+
+/* fila vs columna */
+.fc{display:grid;grid-template-columns:560px 1fr;gap:44px;align-items:start}
+.rejilla{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-family:var(--codigo);font-size:14px}
+.rejilla div{background:var(--blanco);padding:9px 6px;text-align:center;white-space:nowrap;overflow:hidden;transition:background .25s,color .25s}
+.rejilla .cab{background:var(--tinta);color:var(--blanco);font-weight:600}
+.rejilla .leida{background:var(--ahora);color:var(--blanco)}
+.botones{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.botones button,.btn{font:600 18px var(--texto);padding:11px 16px;border:2px solid var(--tinta);background:var(--blanco);color:var(--tinta);cursor:pointer}
+.botones button[aria-pressed="true"]{background:var(--tinta);color:var(--blanco)}
+.fc pre{margin:0 0 16px}
+pre{font-family:var(--codigo);font-size:18px;line-height:1.5;background:var(--tinta);color:#E8EDF7;padding:18px 22px;white-space:pre-wrap;margin:0}
+.contador{font-family:var(--display);font-size:60px;font-weight:700;line-height:1}
+.contador small{font-family:var(--texto);font-size:19px;font-weight:400;color:var(--tinta-2);display:block;margin-top:6px;line-height:1.35}
+
+/* motores */
+.motor h3{font-size:36px;margin-bottom:6px}
+.slide.compacta h2{margin-bottom:14px}
+.slide.compacta table.comp{font-size:21px}
+.slide.compacta table.comp th,.slide.compacta table.comp td{padding:11px 18px}
+.slide.compacta .panel{padding:20px 24px}
+.motor dl{margin:0;font-size:19px;line-height:1.35}
+.motor dt{font-weight:600;color:var(--tinta-2);font-size:15px;margin-top:9px}
+.motor dd{margin:2px 0 0}
+
+/* simulador */
+.sim{display:grid;grid-template-columns:330px 1fr;gap:40px;align-items:start}
+.kpi{background:var(--blanco);padding:18px 22px;margin-bottom:14px}
+.kpi b{font-family:var(--display);font-size:54px;line-height:1;display:block;font-variant-numeric:tabular-nums}
+.kpi span{font-size:17px;color:var(--tinta-2)}
+.barras{display:grid;gap:9px}
+.barra{display:grid;grid-template-columns:170px 1fr 150px;align-items:center;gap:12px;font-size:18px}
+.barra .pista{position:relative;height:28px;background:var(--blanco)}
+.barra .relleno{position:absolute;left:0;top:0;bottom:0;background:var(--ahora);transition:width .4s}
+.barra .habitual{position:absolute;top:-4px;bottom:-4px;width:4px;background:var(--historia)}
+.barra code{font-family:var(--codigo);font-size:16px}
+.barra .estado{font-weight:600;font-size:16px}
+.slide p.leyenda{font-size:17px;color:var(--tinta-2);margin-top:14px}
+.leyenda i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin:0 6px 0 14px}
+.btn.campana{background:var(--ahora);border-color:var(--ahora);color:var(--blanco);width:100%;font-size:20px;padding:14px}
+.btn.campana[aria-pressed="true"]{background:var(--alerta);border-color:var(--alerta);color:var(--tinta)}
+
+/* quiz */
+.quiz{display:grid;grid-template-columns:1fr 1fr;gap:22px 36px}
+.quiz fieldset{border:0;margin:0;padding:0}
+.quiz legend{font-size:21px;font-weight:600;line-height:1.3;margin-bottom:10px;padding:0}
+.quiz .ops{display:flex;gap:8px;flex-wrap:wrap}
+.quiz button{font:500 17px var(--texto);padding:9px 13px;border:2px solid var(--linea);background:var(--blanco);color:var(--tinta);cursor:pointer}
+.quiz button.bien{background:var(--historia);border-color:var(--historia);color:var(--blanco)}
+.quiz button.mal{background:var(--ahora-suave);border-color:var(--ahora);text-decoration:line-through}
+#nota-quiz{font-family:var(--display);font-size:30px;margin-top:22px;min-height:40px}
+
+.grande{font-family:var(--display);font-size:150px;font-weight:700;line-height:.95;letter-spacing:-3px}
+.checklist{list-style:none;padding:0;margin:0}
+.checklist li{font-size:23px;padding:13px 0 13px 44px;border-bottom:1px solid var(--linea);position:relative;line-height:1.35}
+.checklist li::before{content:"";position:absolute;left:4px;top:17px;width:20px;height:20px;border:3px solid var(--tinta)}
+code{font-family:var(--codigo);font-size:.88em;background:rgba(20,33,61,.08);padding:1px 6px}
+pre code{background:none;padding:0;font-size:1em}
+
+/* ---------- pie: la cinta de eventos ---------- */
+#pie{position:absolute;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 80px;font-size:15px;color:var(--tinta-2);pointer-events:none}
+#pie.oscuro{color:#9AA8C7}
+#cinta{position:absolute;left:0;right:0;bottom:0;width:100%;height:10px}
+#nav{position:absolute;right:20px;bottom:60px;display:flex;gap:6px;opacity:.0;transition:opacity .2s}
+#escenario:hover #nav,#nav:focus-within{opacity:1}
+#nav button{width:40px;height:40px;border:0;background:rgba(20,33,61,.75);color:#fff;font-size:20px;cursor:pointer}
+
+@media (prefers-reduced-motion:reduce){.rejilla div,.barra .relleno{transition:none}}
+@media print{
+  html,body{overflow:visible;height:auto;background:#fff}
+  #escenario{position:static;transform:none!important;width:1280px;height:auto;overflow:visible}
+  .slide{display:flex!important;position:relative;height:720px;page-break-after:always;break-after:page}
+  #pie,#cinta,#nav{display:none}
+  @page{size:1280px 720px;margin:0}
+}
+</style>
+</head>
+<body>
+<main id="escenario" aria-live="polite">
+
+<!-- 1 -->
+<section class="slide portada" data-seccion="">
+  <div>
+    <h1>El poder<br>del ahora</h1>
+    <p class="sub">Una introducción al análisis de datos en tiempo real</p>
+  </div>
+  <div class="fila">
+    <p class="meta">Big Data &amp; Analytics, Universidad Francisco de Vitoria<br>
+      Real-Time Analytics, sesión 1 de 2: teoría<br>
+      11 de diciembre de 2026. Alejandro Alija</p>
+    <div class="reloj"><span id="reloj">--:--:--.---</span>
+      <small id="abierta">Esta diapositiva acaba de abrirse.</small></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-seccion="Qué es">
+  <h2>¿Qué es el análisis en tiempo real?</h2>
+  <div class="cuerpo">
+    <p class="definicion">El ciclo completo, desde que se captura el dato hasta que alguien lo usa para decidir, ocurre en <span class="ahora">segundos o menos</span>.</p>
+    <p class="cita">Es como conducir mirando el panel de control y no el espejo retrovisor: reaccionamos y decidimos con información generada en este momento.</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-seccion="Qué es">
+  <h2>Lotes frente a tiempo real</h2>
+  <div class="cuerpo">
+    <table class="comp">
+      <thead><tr><th></th><th class="c-h">Análisis por lotes (batch)</th><th class="c-a">Análisis en tiempo real</th></tr></thead>
+      <tbody>
+        <tr><th>Velocidad</th><td class="c-h">Horas o minutos</td><td class="c-a">Segundos o menos</td></tr>
+        <tr><th>Enfoque</th><td class="c-h">Analizar el pasado para predecir el futuro</td><td class="c-a">Entender y actuar en el presente</td></tr>
+        <tr><th>Caso de uso</th><td class="c-h">Informes de BI</td><td class="c-a">Personalización en tiempo real</td></tr>
+        <tr><th>Pregunta</th><td class="c-h">¿Cómo nos fue el mes pasado?</td><td class="c-a">¿Qué oferta mostramos ahora?</td></tr>
+      </tbody>
+    </table>
+    <p class="nota" style="margin-top:22px">En todo el deck: <b class="historia">azul es el pasado</b> (histórico, batch) y <b class="ahora">magenta es el presente</b> (dato fresco).</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-seccion="Qué es">
+  <h2>Streaming no es lo mismo que tiempo real</h2>
+  <div class="cuerpo">
+    <div class="dos">
+      <div class="panel">
+        <h3>Streaming analytics</h3>
+        <ul><li>Analiza los datos «en vuelo»</li><li>Memoria limitada: ventanas de tiempo</li><li>Transformaciones simples</li></ul>
+        <p class="pregunta">«¿Esto es A o es B?»</p>
+      </div>
+      <div class="panel a">
+        <h3>Análisis en tiempo real</h3>
+        <ul><li>Una base de datos OLAP completa</li><li>Memoria a largo plazo: todo el histórico</li><li>Consultas complejas y joins</li></ul>
+        <p class="pregunta">«¿Cómo se compara esto con el histórico?»</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-seccion="Qué es">
+  <h2>Los cinco ingredientes</h2>
+  <div class="cuerpo">
+    <ol class="ingredientes">
+      <li><b>Datos frescos</b><span>Capturados en el momento en que se crean</span></li>
+      <li><b>Respuesta instantánea</b><span>Consultas en menos de 50 ms, sin degradar la experiencia</span></li>
+      <li><b>Consultas complejas</b><span>Filtros, agregaciones y joins sobre grandes volúmenes</span></li>
+      <li><b>Miles de usuarios a la vez</b><span>Concurrencia masiva sin colapsos</span></li>
+      <li><b>Memoria a largo plazo</b><span>Los eventos de ahora, combinados con el contexto histórico</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-seccion="Para qué">
+  <h2>El impacto en el negocio</h2>
+  <div class="cuerpo">
+    <ul class="lista">
+      <li><b>Decisiones más rápidas</b><span>Reaccionar en el momento preciso en que ocurren los eventos</span></li>
+      <li><b>Software que decide solo</b><span>Aplicaciones que toman decisiones autónomas</span></li>
+      <li><b>Mejor experiencia de cliente</b><span>Interacciones dinámicas y personalizadas</span></li>
+      <li><b>Eficiencia en costes</b><span>Optimizar operaciones críticas mientras suceden</span></li>
+      <li><b>Diferenciación</b><span>Funciones que la competencia no puede igualar</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-seccion="Para qué">
+  <h2>Casos de uso: gaming y retail</h2>
+  <div class="cuerpo"><div class="tres">
+    <div class="panel a"><h3>Apuestas deportivas y gaming</h3><p>Optimización de campañas en tiempo real, personalización de ofertas, detección de fraude y de juego problemático.</p><p class="ref">FanDuel, Betfair, DraftKings</p></div>
+    <div class="panel a"><h3>Inventario y stock</h3><p>Optimización de centros de distribución, disponibilidad al momento, mejora de la cadena de suministro.</p><p class="ref">Amazon, Walmart, Zara</p></div>
+    <div class="panel a"><h3>Analítica web</h3><p>Comportamiento de los usuarios al segundo y optimización de la conversión durante la sesión activa.</p><p class="ref">Vercel Analytics, Plausible, Mixpanel</p></div>
+  </div></div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-seccion="Para qué">
+  <h2>Casos de uso: personalización y finanzas</h2>
+  <div class="cuerpo"><div class="tres">
+    <div class="panel a"><h3>Personalización</h3><p>Ofertas basadas en el comportamiento actual, análisis de cohortes e historial de usuario.</p><p class="ref">Netflix, Spotify, The Hotels Network</p></div>
+    <div class="panel a"><h3>Detección de fraude</h3><p>Patrones de transacciones comparados con el histórico y bloqueo automático antes de completar la operación.</p><p class="ref">Stripe, PayPal, bancos digitales</p></div>
+    <div class="panel a"><h3>Precio basado en uso</h3><p>Facturación dinámica según consumo real, modelos de pago por uso y métricas instantáneas.</p><p class="ref">AWS, Twilio, Snowflake</p></div>
+  </div></div>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-seccion="Para qué">
+  <h2>Casos de uso: operaciones e IoT</h2>
+  <div class="cuerpo"><div class="tres">
+    <div class="panel a"><h3>Inteligencia operacional</h3><p>Monitorización de infraestructura, detección de cuellos de botella y optimización de procesos de fabricación.</p><p class="ref">Datadog, New Relic, Splunk</p></div>
+    <div class="panel al"><h3>Detección de anomalías</h3><p>Alertas automáticas desde sensores IoT, infraestructura que se repara sola y prevención de incidentes.</p><p class="ref">Sistemas industriales IoT, smart cities</p></div>
+    <div class="panel a"><h3>Logística</h3><p>Rutas optimizadas en tiempo real, ajuste dinámico de entregas y ahorro de combustible.</p><p class="ref">UPS, FedEx, Uber Freight</p></div>
+  </div></div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-seccion="Para qué">
+  <h2>Ejemplos reales en acción</h2>
+  <div class="cuerpo">
+    <ul class="lista">
+      <li><b>FanDuel, gaming</b><span>Campaña «Kick of Destiny» de la Super Bowl, con optimización y detección de fraude en tiempo real</span></li>
+      <li><b>The Hotels Network, travel</b><span>Ofertas personalizadas según la navegación actual y comparativa con la competencia al momento</span></li>
+      <li><b>Factorial, HR SaaS</b><span>Dashboards interactivos que muestran el impacto del trabajo en los objetivos de la empresa</span></li>
+      <li><b>Vercel, plataforma para developers</b><span>Analítica web al segundo, procesando petabytes diarios sin esperas</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-seccion="Cómo">
+  <h2>Los desafíos</h2>
+  <div class="cuerpo">
+    <ul class="lista">
+      <li><b>Las herramientas correctas</b><span>Las bases de datos tradicionales no se diseñaron para esta velocidad</span></li>
+      <li><b>Mentalidad de tiempo real</b><span>Pasar de «cargas» a «flujos» continuos de datos</span></li>
+      <li><b>La escala</b><span>Infraestructura elástica que aguante picos masivos sin caerse</span></li>
+      <li><b>El control de costes</b><span>Una arquitectura mal diseñada dispara la factura</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 12 fila vs columna -->
+<section class="slide" data-seccion="Cómo">
+  <h2>Por qué una base de datos columnar es tan rápida</h2>
+  <div class="cuerpo">
+    <div class="fc">
+      <div>
+        <div class="rejilla" id="rejilla"></div>
+        <p class="nota" style="margin-top:14px">En rosa, las celdas que la base de datos tiene que leer del disco.</p>
+      </div>
+      <div>
+        <div class="botones" role="group" aria-label="Tipo de almacenamiento">
+          <button id="b-filas" aria-pressed="true">Guardada por filas (OLTP)</button>
+          <button id="b-cols" aria-pressed="false">Guardada por columnas (OLAP)</button>
+        </div>
+        <div class="botones" role="group" aria-label="Consulta">
+          <button id="q-agg" aria-pressed="true">Pregunta analítica</button>
+          <button id="q-punto" aria-pressed="false">Buscar un usuario</button>
+        </div>
+        <pre id="sql-fc"></pre>
+        <div class="contador"><span id="leidas">30</span> de 30 celdas
+          <small id="moraleja"></small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-seccion="Cómo">
+  <h2>La solución moderna</h2>
+  <div class="cuerpo">
+    <p>Las plataformas actuales unifican tres piezas:</p>
+    <div class="tuberia">
+      <div class="panel"><h3>Ingesta por streaming</h3><p>Eventos que entran de forma continua y con alto rendimiento</p></div>
+      <div class="flecha" aria-hidden="true">▸</div>
+      <div class="panel"><h3>Base de datos OLAP</h3><p>Almacenamiento columnar optimizado para analítica</p></div>
+      <div class="flecha" aria-hidden="true">▸</div>
+      <div class="panel"><h3>APIs de baja latencia</h3><p>Cada consulta se publica como un endpoint</p></div>
+    </div>
+    <p class="cita">«Realizamos una prueba de concepto y lanzamos nuestra primera función en un mes. Desde entonces, hemos lanzado 12 nuevas funciones en solo unos meses.»<cite>Marc Gonzalez, Factorial HR</cite></p>
+  </div>
+</section>
+
+<!-- 14 motores -->
+<section class="slide compacta" data-seccion="Los motores">
+  <h2>Tres motores que vamos a tocar</h2>
+  <div class="cuerpo"><div class="tres">
+    <div class="panel h motor"><h3>DuckDB</h3><dl>
+      <dt>Qué es</dt><dd>Una base de datos analítica que vive dentro de tu programa. Sin servidor.</dd>
+      <dt>Dónde corre</dt><dd>En tu portátil, en un notebook, en el navegador.</dd>
+      <dt>Brilla cuando</dt><dd>Los datos caben en una máquina: ficheros Parquet, CSV o JSON consultados con SQL.</dd>
+      <dt>Gestionado</dt><dd>MotherDuck (plan gratuito).</dd></dl></div>
+    <div class="panel a motor"><h3>ClickHouse</h3><dl>
+      <dt>Qué es</dt><dd>Un servidor OLAP columnar de código abierto hecho para ingerir y consultar a la vez.</dd>
+      <dt>Dónde corre</dt><dd>En un clúster propio o en ClickHouse Cloud.</dd>
+      <dt>Brilla cuando</dt><dd>Hay miles de millones de filas, ingesta continua y muchos usuarios.</dd>
+      <dt>Gestionado</dt><dd>ClickHouse Cloud (prueba de 30 días).</dd></dl></div>
+    <div class="panel al motor"><h3>Tinybird</h3><dl>
+      <dt>Qué es</dt><dd>Una plataforma sobre ClickHouse: ingesta, SQL y APIs ya montados.</dd>
+      <dt>Dónde corre</dt><dd>Como servicio en la nube.</dd>
+      <dt>Brilla cuando</dt><dd>Quieres pasar de eventos a un endpoint en minutos sin operar nada.</dd>
+      <dt>Gestionado</dt><dd>Siempre (plan gratuito sin límite de tiempo).</dd></dl></div>
+  </div></div>
+</section>
+
+<!-- 15 cuál elijo -->
+<section class="slide compacta" data-seccion="Los motores">
+  <h2>¿Cuál elijo?</h2>
+  <div class="cuerpo">
+    <table class="comp">
+      <thead><tr><th></th><th>DuckDB</th><th>ClickHouse</th><th>Tinybird</th></tr></thead>
+      <tbody>
+        <tr><th>Arquitectura</th><td>En proceso, un fichero</td><td>Servidor distribuido</td><td>Plataforma gestionada</td></tr>
+        <tr><th>Volumen cómodo</th><td>Hasta lo que quepa en una máquina</td><td>De millones a miles de millones de filas</td><td>El de ClickHouse</td></tr>
+        <tr><th>Ingesta continua</th><td>No es su fuerte: un solo escritor</td><td>Sí, es su terreno</td><td>Sí, por HTTP o Kafka</td></tr>
+        <tr><th>Muchos usuarios</th><td>Pocos, analistas</td><td>Miles de consultas concurrentes</td><td>Miles, vía API</td></tr>
+        <tr><th>Qué operas tú</th><td>Nada</td><td>El clúster (o nada en Cloud)</td><td>Nada</td></tr>
+      </tbody>
+    </table>
+    <p class="nota" style="margin-top:20px">No compiten: muchas arquitecturas usan DuckDB para explorar y preparar datos, y ClickHouse para servirlos en producción.</p>
+  </div>
+</section>
+
+<!-- 16 simulador -->
+<section class="slide" data-seccion="En vivo">
+  <h2>Un panel en tiempo real, por dentro</h2>
+  <div class="cuerpo">
+    <div class="sim">
+      <div>
+        <div class="kpi"><b id="k-eps">0</b><span>eventos por segundo</span></div>
+        <div class="kpi"><b id="k-usr">0</b><span>usuarios activos (últimos 10 s)</span></div>
+        <button class="btn campana" id="b-camp" aria-pressed="false">Lanzar campaña en /pricing</button>
+      </div>
+      <div>
+        <div class="barras" id="barras"></div>
+        <p class="leyenda"><i style="background:var(--ahora);margin-left:0"></i>cuota de tráfico ahora (10 s)
+          <i style="background:var(--historia)"></i>cuota habitual (histórico)</p>
+        <p class="nota" style="margin-top:10px">La alerta solo existe porque comparamos el presente con el histórico: el quinto ingrediente.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 demo -->
+<section class="slide" data-seccion="En vivo">
+  <h2>11.000 millones de filas, ahora mismo</h2>
+  <div class="cuerpo">
+    <p>Todos los eventos públicos de GitHub, en un ClickHouse abierto. Abrid <a href="https://play.clickhouse.com/play?user=play" target="_blank" rel="noopener">play.clickhouse.com/play?user=play</a>, pegad esto y mirad el tiempo de respuesta:</p>
+    <pre><code>SELECT repo_name, count() AS stars
+FROM github_events
+WHERE event_type = 'WatchEvent'
+GROUP BY repo_name
+ORDER BY stars DESC
+LIMIT 10</code></pre>
+    <p class="nota" style="margin-top:18px">La tabla se sigue actualizando: <code>SELECT max(created_at) FROM github_events</code> devuelve una fecha de esta misma semana.</p>
+  </div>
+</section>
+
+<!-- 18 quiz -->
+<section class="slide" data-seccion="Repaso">
+  <h2>Quiz rápido</h2>
+  <div class="cuerpo">
+    <div class="quiz" id="quiz">
+      <fieldset data-ok="1"><legend>1. ¿En cuánto debe responder una consulta de análisis en tiempo real?</legend>
+        <div class="ops"><button>Menos de 1 segundo</button><button>Menos de 50 ms</button><button>5 segundos</button></div></fieldset>
+      <fieldset data-ok="1"><legend>2. ¿Cuál es la principal diferencia entre streaming y tiempo real?</legend>
+        <div class="ops"><button>La velocidad</button><button>La memoria histórica</button><button>El coste</button></div></fieldset>
+      <fieldset data-ok="2"><legend>3. ¿Qué tipo de base de datos se usa en análisis en tiempo real?</legend>
+        <div class="ops"><button>OLTP</button><button>NoSQL</button><button>OLAP columnar</button></div></fieldset>
+      <fieldset data-ok="0"><legend>4. ¿Qué motor corre dentro de tu propio programa, sin servidor?</legend>
+        <div class="ops"><button>DuckDB</button><button>ClickHouse</button><button>Kafka</button></div></fieldset>
+    </div>
+    <p id="nota-quiz"></p>
+  </div>
+</section>
+
+<!-- 19 -->
+<section class="slide" data-seccion="Repaso">
+  <h2>Conclusiones</h2>
+  <div class="cuerpo"><div class="tres">
+    <div class="panel a"><h3>Actuar sobre el presente</h3><p>El análisis en tiempo real habilita la acción inmediata, humana o automatizada.</p></div>
+    <div class="panel a"><h3>El valor está en la experiencia</h3><p>La velocidad se convierte en mejores experiencias de usuario y decisiones de negocio más inteligentes.</p></div>
+    <div class="panel a"><h3>Accesible para todos</h3><p>Con DuckDB en un portátil o con plataformas gestionadas, ya no hace falta un gran equipo de datos.</p></div>
+  </div></div>
+</section>
+
+<!-- 20 -->
+<section class="slide" data-seccion="Próxima sesión">
+  <h2>El viernes 18: manos a la obra</h2>
+  <div class="cuerpo">
+    <p>Un mismo flujo de eventos web, analizado con los tres motores. Para aprovechar la clase, traed esto hecho:</p>
+    <ul class="checklist">
+      <li>Portátil con Python 3 (<code>python3 --version</code> en la terminal)</li>
+      <li>DuckDB instalado: en Mac y Linux, <code>curl https://install.duckdb.org | sh</code></li>
+      <li>Una cuenta gratuita en <a href="https://cloud.tinybird.co" target="_blank" rel="noopener">cloud.tinybird.co</a> (no pide tarjeta)</li>
+      <li>Nada que instalar para ClickHouse: usaremos el playground público</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 21 -->
+<section class="slide portada" data-seccion="">
+  <div></div>
+  <div><div class="grande">¿Preguntas?</div></div>
+  <p class="meta">Real-Time Analytics, sesión 1 de 2. Nos vemos el 18 de diciembre.</p>
+</section>
+
+<div id="pie"><span id="pie-seccion"></span><span id="pie-num"></span></div>
+<canvas id="cinta" width="1280" height="10" aria-hidden="true"></canvas>
+<div id="nav"><button id="prev" aria-label="Diapositiva anterior">‹</button><button id="next" aria-label="Diapositiva siguiente">›</button></div>
+</main>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var esc=$('escenario'), slides=[].slice.call(document.querySelectorAll('.slide')), actual=0;
+var quieto=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ----- escala y navegación ----- */
+function escalar(){
+  var s=Math.min(innerWidth/1280, innerHeight/720);
+  esc.style.transform='scale('+s+') translate(-50%,-50%)';
+}
+addEventListener('resize',escalar); escalar();
+
+var abiertaEn=Date.now();
+function ir(n){
+  n=Math.max(0,Math.min(slides.length-1,n));
+  slides[actual].classList.remove('activa');
+  actual=n; slides[n].classList.add('activa');
+  var oscuro=slides[n].classList.contains('portada');
+  $('pie').className=oscuro?'oscuro':'';
+  $('pie-seccion').textContent=slides[n].dataset.seccion||'';
+  $('pie-num').textContent=(n+1)+' / '+slides.length;
+  try{history.replaceState(null,'','#'+(n+1))}catch(e){}
+  abiertaEn=Date.now();
+}
+addEventListener('keydown',function(e){
+  if(e.target.tagName==='BUTTON' && (e.key===' '||e.key==='Enter')) return;
+  if(['ArrowRight','PageDown',' '].indexOf(e.key)>=0){e.preventDefault();ir(actual+1)}
+  else if(['ArrowLeft','PageUp'].indexOf(e.key)>=0){e.preventDefault();ir(actual-1)}
+  else if(e.key==='Home')ir(0); else if(e.key==='End')ir(slides.length-1);
+  else if(e.key==='f'||e.key==='F'){
+    if(document.fullscreenElement)document.exitFullscreen();
+    else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();
+  }
+});
+$('prev').onclick=function(){ir(actual-1)}; $('next').onclick=function(){ir(actual+1)};
+var tx=null;
+addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',function(e){if(tx===null)return;var d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60)ir(actual+(d<0?1:-1));tx=null});
+ir((parseInt(location.hash.slice(1),10)||1)-1);
+
+/* ----- portada: reloj ----- */
+function p2(n){return (n<10?'0':'')+n}
+function reloj(){
+  if(actual===0){
+    var d=new Date(), ms=d.getMilliseconds();
+    $('reloj').textContent=p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())+'.'+(ms<100?'0':'')+(ms<10?'0':'')+ms;
+    var s=((Date.now()-abiertaEn)/1000).toFixed(1).replace('.',',');
+    $('abierta').textContent='Esta diapositiva lleva abierta '+s+' s. Un proceso batch nocturno todavía no se ha enterado.';
+  }
+  if(!quieto) requestAnimationFrame(reloj); else setTimeout(reloj,1000);
+}
+reloj();
+
+/* ----- cinta de eventos (pie): cada punto es un evento; el tramo magenta es el avance ----- */
+var cv=$('cinta'), cx=cv.getContext('2d'), puntos=[];
+function cinta(){
+  var W=1280,H=10, av=(actual+1)/slides.length*W;
+  cx.clearRect(0,0,W,H);
+  cx.fillStyle='rgba(29,122,140,.25)'; cx.fillRect(0,0,W,H);
+  cx.fillStyle='#E5386D'; cx.fillRect(0,0,av,H);
+  if(!quieto){
+    if(Math.random()<.35) puntos.push({x:W+4,v:2+Math.random()*4});
+    cx.fillStyle='#fff';
+    for(var i=puntos.length-1;i>=0;i--){var p=puntos[i];p.x-=p.v;if(p.x<av){puntos.splice(i,1);continue}cx.fillRect(p.x,3,4,4)}
+    requestAnimationFrame(cinta);
+  }
+}
+cinta(); if(quieto) setInterval(cinta,500);
+
+/* ----- fila vs columna ----- */
+var cols=['timestamp','user_id','page_url','country','device'];
+var filas=[['10:00:01','user_412','/home','ES','mobile'],['10:00:01','user_873','/pricing','US','desktop'],
+           ['10:00:02','user_120','/products','ES','mobile'],['10:00:02','user_555','/home','FR','tablet'],
+           ['10:00:03','user_412','/contact','ES','mobile'],['10:00:03','user_301','/home','DE','desktop']];
+var rej=$('rejilla'), celdas=[];
+cols.forEach(function(c){var d=document.createElement('div');d.className='cab';d.textContent=c;rej.appendChild(d)});
+filas.forEach(function(f,r){celdas[r]=[];f.forEach(function(v,c){var d=document.createElement('div');d.textContent=v;rej.appendChild(d);celdas[r][c]=d})});
+var modo='filas', consulta='agg';
+function pintarFC(){
+  var n=0;
+  for(var r=0;r<6;r++)for(var c=0;c<5;c++){
+    var lee;
+    if(consulta==='agg') lee = modo==='filas' ? true : c===3;
+    else lee = modo==='filas' ? r===3 : (c===1 || r===3);
+    celdas[r][c].classList.toggle('leida',lee); if(lee)n++;
+  }
+  $('leidas').textContent=n;
+  $('sql-fc').textContent = consulta==='agg'
+    ? "SELECT country, count(*)\nFROM web_events\nGROUP BY country"
+    : "SELECT *\nFROM web_events\nWHERE user_id = 'user_555'";
+  var m;
+  if(consulta==='agg') m = modo==='filas'
+      ? 'Para contar por país hay que recorrer todas las filas enteras, aunque solo interese una columna.'
+      : 'Solo se lee la columna country. Con mil millones de filas y 50 columnas, la diferencia es abismal.';
+  else m = modo==='filas'
+      ? 'Con un índice se va directo a la fila. Aquí gana la base de datos transaccional.'
+      : 'Hay que recorrer la columna user_id y luego recomponer la fila. No es su trabajo.';
+  $('moraleja').textContent=m;
+  $('b-filas').setAttribute('aria-pressed',modo==='filas'); $('b-cols').setAttribute('aria-pressed',modo==='cols');
+  $('q-agg').setAttribute('aria-pressed',consulta==='agg'); $('q-punto').setAttribute('aria-pressed',consulta==='punto');
+}
+$('b-filas').onclick=function(){modo='filas';pintarFC()}; $('b-cols').onclick=function(){modo='cols';pintarFC()};
+$('q-agg').onclick=function(){consulta='agg';pintarFC()}; $('q-punto').onclick=function(){consulta='punto';pintarFC()};
+pintarFC();
+
+/* ----- simulador ----- */
+var paginas=[['/home',30],['/products',20],['/pricing',10],['/about',10],['/contact',10],['/products/item-1',10],['/products/item-2',10]];
+var ventana=[], campana=false, finCamp=0, filasB={};
+paginas.forEach(function(p){
+  var f=document.createElement('div');f.className='barra';
+  f.innerHTML='<code>'+p[0]+'</code><div class="pista"><div class="relleno"></div><div class="habitual" style="left:'+p[1]+'%"></div></div><span class="estado"></span>';
+  $('barras').appendChild(f); filasB[p[0]]={relleno:f.querySelector('.relleno'),estado:f.querySelector('.estado'),hab:p[1]};
+});
+function evento(){
+  var pag;
+  if(campana && Math.random()<.7) pag='/pricing';
+  else{var r=Math.random()*100,a=0;for(var i=0;i<paginas.length;i++){a+=paginas[i][1];if(r<a){pag=paginas[i][0];break}}}
+  return {t:Date.now(),p:pag,u:Math.floor(Math.random()*(campana?400:120))};
+}
+setInterval(function(){
+  if(slides[actual].querySelector('#barras')===null) return;
+  var ahora=Date.now(), n=campana?12:4;
+  for(var i=0;i<n;i++) if(Math.random()<.8) ventana.push(evento());
+  while(ventana.length && ventana[0].t<ahora-10000) ventana.shift();
+  if(campana && ahora>finCamp){campana=false;$('b-camp').setAttribute('aria-pressed','false');$('b-camp').textContent='Lanzar campaña en /pricing'}
+  var cuenta={}, usuarios={}, ult=0;
+  ventana.forEach(function(e){cuenta[e.p]=(cuenta[e.p]||0)+1;usuarios[e.u]=1;if(e.t>ahora-1000)ult++});
+  $('k-eps').textContent=ult; $('k-usr').textContent=Object.keys(usuarios).length;
+  Object.keys(filasB).forEach(function(p){
+    var pct=ventana.length?(cuenta[p]||0)*100/ventana.length:0, f=filasB[p], anom=ventana.length>30 && pct>2*f.hab;
+    f.relleno.style.width=Math.min(100,pct)+'%';
+    f.relleno.style.background=anom?'var(--alerta)':'var(--ahora)';
+    f.estado.textContent=anom?'Anomalía: '+pct.toFixed(0)+' %':pct.toFixed(0)+' %';
+  });
+},250);
+$('b-camp').onclick=function(){campana=true;finCamp=Date.now()+15000;this.setAttribute('aria-pressed','true');this.textContent='Campaña en marcha (15 s)'};
+
+/* ----- quiz ----- */
+var aciertos=0, respondidas=0, total=document.querySelectorAll('#quiz fieldset').length;
+[].forEach.call(document.querySelectorAll('#quiz fieldset'),function(fs){
+  var ok=+fs.dataset.ok, bs=fs.querySelectorAll('button');
+  [].forEach.call(bs,function(b,i){b.onclick=function(){
+    if(fs.dataset.hecho) return; fs.dataset.hecho=1; respondidas++;
+    bs[ok].classList.add('bien'); if(i!==ok) b.classList.add('mal'); else aciertos++;
+    $('nota-quiz').textContent=respondidas===total?('Resultado: '+aciertos+' de '+total+' aciertos.'):'';
+  }});
+});
+})();
+</script>
+</body>
+</html>

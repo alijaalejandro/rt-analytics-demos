@@ -1,0 +1,17 @@
+DESCRIPTION >
+    Eventos de navegación web (page views y clicks) que envía generate_events.py
+
+SCHEMA >
+    `timestamp` DateTime `json:$.timestamp`,
+    `session_id` String `json:$.session_id`,
+    `user_id` String `json:$.user_id`,
+    `event_type` LowCardinality(String) `json:$.event_type`,
+    `page_url` String `json:$.page_url`,
+    `referrer` String `json:$.referrer`,
+    `country` LowCardinality(String) `json:$.country`,
+    `device` LowCardinality(String) `json:$.device`,
+    `browser` LowCardinality(String) `json:$.browser`
+
+ENGINE "MergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(timestamp)"
+ENGINE_SORTING_KEY "timestamp, country, page_url"

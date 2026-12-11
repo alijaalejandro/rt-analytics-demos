@@ -1,0 +1,13 @@
+# Bitbucket Pipelines: en cada push comprueba que la demo de DuckDB sigue funcionando.
+# Se activa en Repository settings > Pipelines > Settings (plan gratuito: 50 min/mes).
+image: python:3.12-slim
+
+pipelines:
+  default:
+    - step:
+        name: Prueba de la demo DuckDB
+        caches:
+          - pip
+        script:
+          - pip install -r requirements.txt
+          - bash tests/smoke_test.sh

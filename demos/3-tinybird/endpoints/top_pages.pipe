@@ -1,0 +1,18 @@
+DESCRIPTION >
+    Páginas más visitadas en los últimos N minutos (por defecto, la última hora)
+
+NODE top_pages_node
+SQL >
+    %
+    SELECT
+        page_url,
+        count() AS page_views,
+        uniq(user_id) AS unique_visitors
+    FROM web_events
+    WHERE event_type = 'page_view'
+      AND timestamp >= now() - INTERVAL {{ Int32(minutes, 60) }} MINUTE
+    GROUP BY page_url
+    ORDER BY page_views DESC
+    LIMIT {{ Int32(limit, 10) }}
+
+TYPE endpoint

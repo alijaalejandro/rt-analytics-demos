@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial de las demos: Real-Time Analytics (sesión 2)</title>
+<style>
+:root{--papel:#F3F6FA;--tinta:#14213D;--tinta-2:#4A5673;--linea:#D5DCE8;--ahora:#E5386D;--historia:#1D7A8C;--alerta:#F2A900;--blanco:#fff;
+  --display:"Avenir Next Condensed","Avenir Next","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --texto:"Avenir Next","Segoe UI","Helvetica Neue",Arial,sans-serif;--codigo:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papel);color:var(--tinta);font:18px/1.6 var(--texto)}
+.pagina{display:grid;grid-template-columns:250px minmax(0,780px);gap:56px;max-width:1160px;margin:0 auto;padding:48px 28px 120px}
+nav{position:sticky;top:32px;align-self:start;font-size:15px;line-height:1.4}
+nav a{display:block;padding:7px 0 7px 14px;color:var(--tinta-2);text-decoration:none;border-left:3px solid var(--linea)}
+nav a:hover,nav a:focus-visible{color:var(--tinta);border-left-color:var(--ahora)}
+h1{font:700 56px/1 var(--display);letter-spacing:-1px;margin:0 0 14px}
+h2{font:700 36px/1.1 var(--display);margin:72px 0 8px;padding-top:18px;border-top:4px solid var(--tinta)}
+h3{font:600 22px/1.3 var(--texto);margin:38px 0 8px;display:flex;gap:14px;align-items:baseline}
+h3 .n{font:700 30px/1 var(--display);color:var(--ahora);min-width:34px}
+p{margin:0 0 14px} li{margin-bottom:6px}
+.entrada{font-size:21px;color:var(--tinta-2);margin-bottom:26px}
+a{color:var(--historia)}
+code{font-family:var(--codigo);font-size:.88em;background:rgba(20,33,61,.08);padding:1px 5px}
+.cmd{position:relative;margin:10px 0 16px}
+.cmd pre{margin:0;background:var(--tinta);color:#E8EDF7;font:15px/1.55 var(--codigo);padding:16px 96px 16px 18px;overflow-x:auto;white-space:pre}
+.cmd button{position:absolute;top:8px;right:8px;font:600 13px var(--texto);padding:6px 10px;border:1px solid #6B7896;background:transparent;color:#E8EDF7;cursor:pointer}
+.cmd button:hover{background:#26365F} .cmd button:focus-visible{outline:3px solid var(--alerta)}
+.salida pre{background:var(--blanco);color:var(--tinta);border:1px solid var(--linea);padding:14px 18px;font:14px/1.5 var(--codigo);overflow-x:auto;margin:6px 0 16px}
+.aviso{background:var(--blanco);border-left:6px solid var(--alerta);padding:14px 20px;margin:18px 0}
+.decir{background:var(--blanco);border-left:6px solid var(--historia);padding:14px 20px;margin:18px 0}
+.decir b:first-child,.aviso b:first-child{display:block;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;font-size:16px;margin:14px 0 20px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--linea);vertical-align:top}
+thead th{border-bottom:3px solid var(--tinta)}
+.terminal{font:600 13px var(--texto);background:var(--tinta-2);color:#fff;padding:2px 8px;margin-right:6px;white-space:nowrap}
+@media (max-width:900px){.pagina{grid-template-columns:1fr}nav{position:static}}
+@media print{nav,.cmd button{display:none}.pagina{display:block}}
+</style>
+</head>
+<body>
+<div class="pagina">
+<nav aria-label="Índice">
+  <a href="#idea">La idea de la sesión</a>
+  <a href="#estado">Qué está probado</a>
+  <a href="#preparar">0. Preparación (una vez)</a>
+  <a href="#duckdb">1. DuckDB en el portátil</a>
+  <a href="#clickhouse">2. ClickHouse sin instalar</a>
+  <a href="#tinybird">3. Tinybird: de eventos a API</a>
+  <a href="#cloud">4. Opcional: ClickHouse Cloud</a>
+  <a href="#guion">Guion con tiempos</a>
+  <a href="#problemas">Si algo falla</a>
+</nav>
+
+<main>
+<h1>Tutorial de las demos</h1>
+<p class="entrada">Real-Time Analytics, sesión 2 (hands-on). UFV, 18 de diciembre de 2026. Todo lo que hay que teclear, en orden, con lo que debe salir en pantalla.</p>
+
+<h2 id="idea">La idea de la sesión</h2>
+<p>Un único generador (<code>generate_events.py</code>) produce eventos de navegación web. Ese mismo flujo se analiza con tres motores, de menos a más infraestructura:</p>
+<table>
+  <thead><tr><th>Demo</th><th>Motor</th><th>Qué enseña</th><th>Qué hay que instalar</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>DuckDB</td><td>Analítica columnar en tu portátil; presente comparado con histórico; detección de una anomalía en vivo</td><td>DuckDB (un comando)</td></tr>
+    <tr><td>2</td><td>ClickHouse</td><td>La misma idea a escala: 11.000 millones de filas en un servicio público</td><td>Nada: navegador</td></tr>
+    <tr><td>3</td><td>Tinybird</td><td>Plataforma gestionada sobre ClickHouse: ingesta por HTTP y cada consulta convertida en API</td><td>CLI de Tinybird + cuenta gratuita</td></tr>
+    <tr><td>4</td><td>ClickHouse Cloud</td><td>Opcional: tus propios eventos en un ClickHouse gestionado</td><td>Cuenta de prueba</td></tr>
+  </tbody>
+</table>
+<p>Las tres demos responden las mismas preguntas (usuarios activos, top páginas, tráfico por minuto) para que se vea que el SQL apenas cambia y lo que cambia es dónde vive el motor.</p>
+
+<h2 id="estado">Qué está probado y qué no</h2>
+<table>
+  <thead><tr><th>Pieza</th><th>Estado</th></tr></thead>
+  <tbody>
+    <tr><td>Generador de eventos (los tres destinos)</td><td>Probado. El envío a Tinybird y a ClickHouse se probó contra un servidor HTTP simulado, no contra los servicios reales.</td></tr>
+    <tr><td>Demo 1, todo el SQL de DuckDB</td><td>Probado el 11-dic-2026 con el CLI de DuckDB 2.0.1 (también con la zona horaria de Madrid): histórico, consultas, tiempo real, <code>dashboard.sh</code>, <code>dashboard.py</code> y la anomalía de la campaña. <code>bash tests/smoke_test.sh</code> repite la prueba en ~30 s.</td></tr>
+    <tr><td>Demo 2, playground de ClickHouse</td><td>Comprobado que el servicio responde, que existen <code>github_events</code> (11.200 millones de filas, con datos hasta el 6-dic-2026) y <code>uk_price_paid</code>, y las columnas que usan las consultas. Las consultas con GROUP BY no se pudieron lanzar desde aquí: ejecútalas una vez antes de clase.</td></tr>
+    <tr><td>Demo 3, Tinybird</td><td>Sin probar: requiere tu cuenta. Los ficheros siguen la sintaxis de la documentación actual, pero haz un ensayo completo antes del día 18.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="preparar">0. Preparación (una sola vez, antes de clase)</h2>
+
+<h3><span class="n">0.1</span> Abre la Terminal</h3>
+<p>En el Mac: <code>Cmd + Espacio</code>, escribe <code>Terminal</code> y pulsa Enter. Durante la clase usarás dos ventanas de Terminal a la vez (<code>Cmd + N</code> abre otra); en este tutorial se llaman <span class="terminal">Terminal A</span> y <span class="terminal">Terminal B</span>.</p>
+
+<h3><span class="n">0.2</span> Descarga el repositorio</h3>
+<p>Clónalo en tu carpeta de usuario (no dentro de Google Drive ni iCloud: las demos escriben ficheros continuamente y la sincronización los bloquearía). Si no tienes git, descárgalo como ZIP desde Bitbucket (botón <b>⋯ &gt; Download repository</b>) y descomprímelo en <code>~/rt-analytics-demos</code>.</p>
+<div class="cmd"><pre>git clone https://bitbucket.org/alija.alejandro/rt-analytics-demos.git ~/rt-analytics-demos
+cd ~/rt-analytics-demos/demos &amp;&amp; ls</pre></div>
+<div class="salida"><pre>1-duckdb    2-clickhouse    3-tinybird    generate_events.py</pre></div>
+<h3><span class="n">0.3</span> Comprueba Python</h3>
+<div class="cmd"><pre>python3 --version</pre></div>
+<p>Vale cualquier versión 3.9 o posterior. El generador no necesita instalar ninguna librería.</p>
+
+<h3><span class="n">0.4</span> Instala DuckDB</h3>
+<p>Opción A, la más sencilla y igual en Mac, Windows y Linux (instala el mismo DuckDB 2.0.1 con el que se ha probado todo):</p>
+<div class="cmd"><pre>cd ~/rt-analytics-demos
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt</pre></div>
+<p>Cada vez que abras una Terminal nueva, activa el entorno con <code>source ~/rt-analytics-demos/.venv/bin/activate</code>. Opción B, el instalador oficial:</p>
+<div class="cmd"><pre>curl https://install.duckdb.org | sh</pre></div>
+<p>Al terminar, el instalador muestra una línea <code>export PATH=...</code>. Cópiala y ejecútala (o cierra y vuelve a abrir la Terminal). Si usas Homebrew, <code>brew install duckdb</code> hace lo mismo. Comprueba:</p>
+<div class="cmd"><pre>duckdb --version</pre></div>
+
+<h3><span class="n">0.5</span> Crea el histórico (5 millones de eventos)</h3>
+<div class="cmd"><pre>cd ~/rt-analytics-demos/demos/1-duckdb
+duckdb -f 00_crear_historico.sql</pre></div>
+<div class="salida"><pre>┌─────────┬─────────────────────┬─────────────────────┐
+│ eventos │        desde        │        hasta        │
+│ 5000000 │ 2026-11-18 ...      │ 2026-12-18 ...      │
+└─────────┴─────────────────────┴─────────────────────┘</pre></div>
+<p>Tarda unos segundos y deja <code>historico.parquet</code> (unos 40 MB) con 30 días de tráfico. Si lo generas el mismo día de la clase, las consultas de «últimos 7 días» saldrán completas.</p>
+
+<h3><span class="n">0.6</span> Para la demo 3: cuenta y CLI de Tinybird</h3>
+<p>Crea una cuenta gratuita en <a href="https://cloud.tinybird.co" target="_blank" rel="noopener">cloud.tinybird.co</a> (elige una región europea) e instala la CLI:</p>
+<div class="cmd"><pre>curl https://tinybird.co | sh</pre></div>
+<div class="cmd"><pre>tb --version
+git --version</pre></div>
+<p>Tinybird usa git para saber en qué rama trabajas. Si <code>git --version</code> abre un diálogo para instalar las herramientas de desarrollo de Apple, acéptalo.</p>
+
+<h2 id="duckdb">1. DuckDB en el portátil</h2>
+<p>Mensaje de la demo: una base de datos analítica columnar no tiene por qué ser un clúster. DuckDB es un ejecutable que lee ficheros directamente.</p>
+
+<h3><span class="n">1.1</span> Analítica sobre 5 millones de filas</h3>
+<p><span class="terminal">Terminal A</span></p>
+<div class="cmd"><pre>cd ~/rt-analytics-demos/demos/1-duckdb
+duckdb -f 01_explorar_historico.sql</pre></div>
+<p>Salen cinco resultados: el recuento, el top de páginas, tráfico por país y dispositivo, la evolución diaria y un plan de ejecución. Debajo de cada uno aparece <code>Run Time</code> con el tiempo real.</p>
+<div class="decir"><b>Qué contar</b>
+Cada consulta tarda centésimas de segundo sobre 5 millones de filas, sin servidor. En el último bloque (EXPLAIN ANALYZE) busca la línea «Data Read»: para contar por país DuckDB lee alrededor de 2 MB de un fichero de 40 MB, porque solo toca la columna <code>country</code>. Es la diapositiva de filas contra columnas, medida.</div>
+
+<h3><span class="n">1.2</span> La versión visual (opcional)</h3>
+<div class="cmd"><pre>duckdb -ui</pre></div>
+<p>Abre un cuaderno en el navegador conectado a tu DuckDB local. Pega, por ejemplo:</p>
+<div class="cmd"><pre>SELECT country, device, count(*) AS eventos
+FROM 'historico.parquet'
+GROUP BY ALL ORDER BY eventos DESC;</pre></div>
+<p>Para salir: cierra la pestaña y pulsa <code>Ctrl + C</code> en la Terminal (o escribe <code>.quit</code>).</p>
+
+<h3><span class="n">1.3</span> Arranca el flujo de eventos</h3>
+<p><span class="terminal">Terminal B</span> (déjala a la vista)</p>
+<div class="cmd"><pre>cd ~/rt-analytics-demos/demos
+python3 generate_events.py</pre></div>
+<div class="salida"><pre>Destino: fichero events/live.ndjson
+Generando ~5 eventos/segundo, tráfico normal. Ctrl+C para parar.
+
+[      5] 2026-12-18 09:30:01 UTC  +5    último: page_view /home              ES mobile
+[     10] 2026-12-18 09:30:02 UTC  +5    último: click     /pricing           US desktop</pre></div>
+<p>Las horas van en UTC a propósito: es lo que usan ClickHouse y Tinybird en su función <code>now()</code>.</p>
+
+<h3><span class="n">1.4</span> Consulta el presente</h3>
+<p><span class="terminal">Terminal A</span></p>
+<div class="cmd"><pre>cd ~/rt-analytics-demos/demos/1-duckdb
+duckdb -f 02_tiempo_real.sql</pre></div>
+<p>Ejecútalo dos o tres veces (flecha arriba + Enter): usuarios activos, top de páginas y tráfico por minuto cambian cada vez. La última tabla compara la cuota de cada página en el último minuto con su cuota habitual del histórico.</p>
+
+<h3><span class="n">1.5</span> El panel en vivo y la anomalía</h3>
+<p><span class="terminal">Terminal A</span></p>
+<div class="cmd"><pre>bash dashboard.sh</pre></div>
+<p>El panel se refresca cada 2 segundos. Ahora provoca el pico: en la <span class="terminal">Terminal B</span> para el generador con <code>Ctrl + C</code> y relánzalo en modo campaña:</p>
+<div class="cmd"><pre>python3 generate_events.py --rate 30 --campaign</pre></div>
+<p>En unos segundos <code>/pricing</code> pasa de un 10 % a cerca de un 70 % del tráfico y el panel la marca:</p>
+<div class="salida"><pre>│ /pricing │ 1260 │ ███████████████████████████████████ │ 70.2 │ 10.0 │ 🚨 ANOMALÍA │</pre></div>
+<div class="decir"><b>Qué contar</b>
+La alerta sale de un JOIN entre el último minuto (un fichero que se está escribiendo) y 30 días de histórico (Parquet). Eso es lo que distingue el análisis en tiempo real del streaming puro: memoria a largo plazo. Y el límite de DuckDB: un solo proceso escribe y esto vive en un portátil. Para miles de usuarios consultando a la vez hace falta un servidor, que es la demo siguiente.</div>
+<p>Para terminar: <code>Ctrl + C</code> en las dos terminales.</p>
+
+<h2 id="clickhouse">2. ClickHouse sin instalar nada</h2>
+<p>Mensaje de la demo: el mismo tipo de consulta, sobre miles de millones de filas, responde en un tiempo parecido si el motor está hecho para ello.</p>
+
+<h3><span class="n">2.1</span> Abre el playground</h3>
+<p>En el navegador: <a href="https://play.clickhouse.com/play?user=play" target="_blank" rel="noopener">https://play.clickhouse.com/play?user=play</a>. Es un ClickHouse público de solo lectura. Las consultas están en <code>2-clickhouse/consultas_playground.sql</code>; pégalas de una en una y ejecuta con <code>Cmd + Enter</code>.</p>
+
+<h3><span class="n">2.2</span> Las consultas</h3>
+<div class="cmd"><pre>SELECT count() FROM github_events;</pre></div>
+<p>Más de 11.000 millones de eventos públicos de GitHub.</p>
+<div class="cmd"><pre>SELECT repo_name, count() AS stars
+FROM github_events
+WHERE event_type = 'WatchEvent'
+GROUP BY repo_name
+ORDER BY stars DESC
+LIMIT 10;</pre></div>
+<div class="cmd"><pre>SELECT toYear(created_at) AS anio,
+       countIf(repo_name = 'duckdb/duckdb')         AS duckdb,
+       countIf(repo_name = 'ClickHouse/ClickHouse') AS clickhouse
+FROM github_events
+WHERE event_type = 'WatchEvent'
+  AND repo_name IN ('duckdb/duckdb', 'ClickHouse/ClickHouse')
+GROUP BY anio
+ORDER BY anio;</pre></div>
+<div class="decir"><b>Qué contar</b>
+Debajo del resultado el playground indica cuántas filas ha leído y en cuánto tiempo. Señálalo: cientos de millones de filas por segundo. Y la tabla está viva: <code>SELECT max(created_at) FROM github_events</code> devuelve una fecha de estos días.</div>
+
+<h3><span class="n">2.3</span> ClickHouse es una API</h3>
+<p><span class="terminal">Terminal A</span></p>
+<div class="cmd"><pre>cd ~/rt-analytics-demos/demos/2-clickhouse
+bash consultas_playground.sh</pre></div>
+<p>La misma consulta lanzada con <code>curl</code>: cualquier aplicación puede preguntar por HTTP. Esa idea es justo el producto de Tinybird.</p>
+<div class="aviso"><b>Si el playground no responde</b>
+Tiene cuotas de uso compartidas. Alternativa: <a href="https://sql.clickhouse.com" target="_blank" rel="noopener">sql.clickhouse.com</a>, donde la tabla se llama <code>github.github_events</code>.</div>
+
+<h2 id="tinybird">3. Tinybird: de eventos a API</h2>
+<p>Mensaje de la demo: ingesta, base de datos OLAP y publicación de APIs en una sola plataforma. Defines dos tipos de fichero y no operas nada.</p>
+
+<h3><span class="n">3.1</span> Crea el proyecto</h3>
+<p><span class="terminal">Terminal A</span></p>
+<div class="cmd"><pre>mkdir ~/rt-demo-tinybird &amp;&amp; cd ~/rt-demo-tinybird
+git init
+tb init</pre></div>
+<p><code>tb init</code> abre el navegador para iniciar sesión y te pregunta el modo de desarrollo: elige <b>branch</b>. Así todo corre en Tinybird Cloud y no necesitas Docker.</p>
+
+<h3><span class="n">3.2</span> Copia los ficheros de la demo</h3>
+<div class="cmd"><pre>bash ~/rt-analytics-demos/demos/3-tinybird/instalar_proyecto.sh ~/rt-demo-tinybird</pre></div>
+<p>Copia un data source (<code>web_events.datasource</code>, el esquema de la tabla) y cuatro endpoints (<code>top_pages</code>, <code>active_users</code>, <code>traffic_by_country</code>, <code>traffic_over_time</code>). Enseña uno en clase:</p>
+<div class="cmd"><pre>cat ~/rt-analytics-demos/demos/3-tinybird/endpoints/top_pages.pipe</pre></div>
+<div class="decir"><b>Qué contar</b>
+Es SQL de ClickHouse con dos añadidos: <code>{{ Int32(minutes, 60) }}</code> convierte un valor en parámetro de la URL, y <code>TYPE endpoint</code> publica la consulta como API.</div>
+
+<h3><span class="n">3.3</span> Construye en una rama</h3>
+<div class="cmd"><pre>git add tinybird.config.json &amp;&amp; git commit -m "demo clase"
+git checkout -b clase
+tb build</pre></div>
+<p>Tinybird crea una rama de trabajo con el mismo nombre que la rama de git y despliega en ella el data source y los endpoints.</p>
+
+<h3><span class="n">3.4</span> Guarda el host y el token</h3>
+<div class="cmd"><pre>export TB_HOST=$(python3 -c "import json; print(json.load(open('.tinyb'))['host'])")
+echo $TB_HOST
+tb --branch=clase token copy "admin"</pre></div>
+<p>El último comando deja el token en el portapapeles. Escribe <code>export TB_TOKEN="</code>, pega con <code>Cmd + V</code>, cierra comillas y Enter:</p>
+<div class="cmd"><pre>export TB_TOKEN="p.eyJ...pega-aquí-tu-token"</pre></div>
+<div class="aviso"><b>No proyectes el token</b>
+Es una credencial de administrador. Pégalo antes de compartir pantalla o limpia la Terminal con <code>Cmd + K</code>.</div>
+
+<h3><span class="n">3.5</span> Envía eventos</h3>
+<div class="cmd"><pre>python3 generate_events.py --sink tinybird --rate 20</pre></div>
+<p>El generador envía un lote por segundo a la Events API (<code>POST /v0/events?name=web_events</code>).</p>
+
+<h3><span class="n">3.6</span> Consulta los endpoints</h3>
+<p><span class="terminal">Terminal B</span> (las variables no pasan de una ventana a otra: repite los dos <code>export</code> del paso 3.4)</p>
+<div class="cmd"><pre>cd ~/rt-demo-tinybird
+curl -s "$TB_HOST/v0/pipes/active_users.json?token=$TB_TOKEN" | python3 -m json.tool</pre></div>
+<div class="cmd"><pre>curl -s "$TB_HOST/v0/pipes/top_pages.json?token=$TB_TOKEN&amp;minutes=1&amp;limit=3" | python3 -m json.tool</pre></div>
+<p>Y el menú interactivo (la opción 5 refresca cada 2 segundos):</p>
+<div class="cmd"><pre>bash query_demo.sh</pre></div>
+<p>Con la opción 5 en marcha, repite el truco de la campaña en la <span class="terminal">Terminal A</span>: <code>Ctrl + C</code> y <code>python3 generate_events.py --sink tinybird --rate 30 --campaign</code>.</p>
+
+<h3><span class="n">3.7</span> Enséñalo en la web y despliega</h3>
+<div class="cmd"><pre>tb deploy
+tb --cloud open</pre></div>
+<p><code>tb deploy</code> pasa el proyecto de la rama al workspace principal y <code>tb --cloud open</code> lo abre en el navegador, donde se ven los datos entrando y la documentación de cada endpoint.</p>
+
+<h2 id="cloud">4. Opcional: ClickHouse Cloud con tus eventos</h2>
+<p>Solo si quieres enseñar el ClickHouse «desnudo» recibiendo el mismo flujo. La prueba gratuita dura 30 días.</p>
+<ol>
+  <li>Crea un servicio en <a href="https://console.clickhouse.cloud" target="_blank" rel="noopener">console.clickhouse.cloud</a>.</li>
+  <li>Abre su SQL console y ejecuta el <code>CREATE TABLE</code> de <code>2-clickhouse/cloud_opcional.sql</code>.</li>
+  <li>En el botón Connect del servicio copia la URL HTTPS y la contraseña, y en la Terminal:</li>
+</ol>
+<div class="cmd"><pre>cd ~/rt-analytics-demos/demos
+export CH_URL="https://TU-SERVICIO.clickhouse.cloud:8443"
+export CH_PASSWORD="tu-contraseña"
+python3 generate_events.py --sink clickhouse --rate 50</pre></div>
+<p>Las consultas para la SQL console están en el mismo fichero. Al acabar, detén o borra el servicio.</p>
+
+<h2 id="guion">Guion con tiempos</h2>
+<table>
+  <thead><tr><th>Min</th><th>Bloque</th><th>Pasos</th></tr></thead>
+  <tbody>
+    <tr><td>0–10</td><td>Repaso y planteamiento</td><td>Los cinco ingredientes; «un flujo, tres motores»</td></tr>
+    <tr><td>10–35</td><td>DuckDB</td><td>1.1 a 1.5. Los alumnos lo repiten en su portátil</td></tr>
+    <tr><td>35–50</td><td>ClickHouse</td><td>2.1 a 2.3. Los alumnos lanzan consultas propias</td></tr>
+    <tr><td>50–80</td><td>Tinybird</td><td>3.1 a 3.7. Tú en pantalla; quien tenga cuenta, te sigue</td></tr>
+    <tr><td>80–90</td><td>Cierre</td><td>¿Cuál elegirías para…? (tabla del deck de la sesión 1)</td></tr>
+  </tbody>
+</table>
+<p>Para los alumnos con Windows: DuckDB se instala con <code>winget install DuckDB.cli</code> (o <code>pip install -r requirements.txt</code>) y el generador funciona igual con <code>python generate_events.py</code>; en lugar de <code>dashboard.sh</code> usan <code>python dashboard.py</code>. La demo 2 no cambia.</p>
+
+<h2 id="problemas">Si algo falla</h2>
+<table>
+  <thead><tr><th>Síntoma</th><th>Causa y arreglo</th></tr></thead>
+  <tbody>
+    <tr><td><code>duckdb: command not found</code></td><td>Falta el PATH. Cierra y abre la Terminal, o ejecuta la línea <code>export PATH=...</code> que mostró el instalador.</td></tr>
+    <tr><td>El panel dice «Falta historico.parquet»</td><td>Ejecuta el paso 0.5 dentro de <code>~/rt-analytics-demos/demos/1-duckdb</code>.</td></tr>
+    <tr><td>El panel dice «No hay eventos todavía»</td><td>El generador debe lanzarse desde <code>~/rt-analytics-demos/demos</code> (no desde <code>1-duckdb</code>), para que escriba en <code>~/rt-analytics-demos/demos/events</code>.</td></tr>
+    <tr><td>Usuarios activos a 0 con el generador en marcha</td><td>Eventos antiguos con otra hora. Borra el fichero y relanza: <code>rm ~/rt-analytics-demos/demos/events/live.ndjson</code>.</td></tr>
+    <tr><td>El panel va lento tras mucho rato</td><td>El fichero vivo ha crecido. Bórralo como en la fila anterior.</td></tr>
+    <tr><td><code>Falta la variable de entorno TB_HOST</code></td><td>Los <code>export</code> solo valen en la ventana donde se escribieron. Repite el paso 3.4.</td></tr>
+    <tr><td>Tinybird responde HTTP 403</td><td>Token de otra rama o mal pegado. Repite <code>tb --branch=clase token copy "admin"</code>.</td></tr>
+    <tr><td>Tinybird responde HTTP 404 al enviar eventos</td><td>No se ha hecho <code>tb build</code> o el data source no se copió. Repite 3.2 y 3.3.</td></tr>
+    <tr><td><code>git commit</code> pide nombre y correo</td><td><code>git config --global user.name "Tu nombre"</code> y <code>git config --global user.email "tu@correo"</code>.</td></tr>
+  </tbody>
+</table>
+</main>
+</div>
+<script>
+[].forEach.call(document.querySelectorAll('.cmd'),function(c){
+  var b=document.createElement('button');b.textContent='Copiar';
+  b.onclick=function(){
+    var t=c.querySelector('pre').textContent;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){
+      b.textContent='Copiado';setTimeout(function(){b.textContent='Copiar'},1500);
+    }).catch(function(){
+      var r=document.createRange();r.selectNodeContents(c.querySelector('pre'));
+      var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Seleccionado: Cmd+C';
+    });
+  };
+  c.appendChild(b);
+});
+</script>
+</body>
+</html>

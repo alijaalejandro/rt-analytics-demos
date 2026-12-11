@@ -1,0 +1,16 @@
+DESCRIPTION >
+    Evolución del tráfico minuto a minuto en los últimos N minutos (por defecto, 30)
+
+NODE traffic_over_time_node
+SQL >
+    %
+    SELECT
+        toStartOfMinute(timestamp) AS minute,
+        count() AS total_events,
+        uniq(user_id) AS unique_visitors
+    FROM web_events
+    WHERE timestamp >= now() - INTERVAL {{ Int32(minutes, 30) }} MINUTE
+    GROUP BY minute
+    ORDER BY minute
+
+TYPE endpoint

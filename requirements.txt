@@ -1,0 +1,5 @@
+# Lo único que hay que instalar para la demo 1 (DuckDB).
+# El generador de eventos solo usa la librería estándar de Python.
+#   python3 -m venv .venv && source .venv/bin/activate   (Windows: .venv\Scripts\activate)
+#   pip install -r requirements.txt
+duckdb-cli==2.0.1

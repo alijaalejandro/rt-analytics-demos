@@ -1,0 +1,14 @@
+DESCRIPTION >
+    Usuarios y sesiones activos en los últimos N minutos (por defecto, 5)
+
+NODE active_users_node
+SQL >
+    %
+    SELECT
+        uniq(user_id) AS active_users,
+        uniq(session_id) AS active_sessions,
+        count() AS total_events
+    FROM web_events
+    WHERE timestamp >= now() - INTERVAL {{ Int32(minutes, 5) }} MINUTE
+
+TYPE endpoint

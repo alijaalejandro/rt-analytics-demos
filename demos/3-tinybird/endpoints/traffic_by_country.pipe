@@ -1,0 +1,16 @@
+DESCRIPTION >
+    Tráfico por país en los últimos N minutos (por defecto, la última hora)
+
+NODE traffic_by_country_node
+SQL >
+    %
+    SELECT
+        country,
+        count() AS total_events,
+        uniq(user_id) AS unique_visitors
+    FROM web_events
+    WHERE timestamp >= now() - INTERVAL {{ Int32(minutes, 60) }} MINUTE
+    GROUP BY country
+    ORDER BY total_events DESC
+
+TYPE endpoint

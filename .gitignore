@@ -1,0 +1,18 @@
+# Datos generados por las demos (se recrean con los scripts)
+demos/events/
+*.parquet
+*.ndjson
+*.duckdb
+*.duckdb.wal
+
+# Entornos y credenciales: NUNCA al repo
+.venv/
+venv/
+.env
+.env.*
+.tinyb
+__pycache__/
+
+# Sistema
+.DS_Store
+Thumbs.db
