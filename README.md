@@ -28,10 +28,10 @@ Los datos **no** están en el repositorio: se generan en tu máquina (5 millones
 
 > Trabaja fuera de Google Drive, iCloud o OneDrive: las demos escriben ficheros continuamente.
 
-**1. Descarga el repositorio** (o bájalo como ZIP desde Bitbucket: botón ⋯ > *Download repository*)
+**1. Descarga el repositorio** (o bájalo como ZIP desde GitHub: botón *Code > Download ZIP*)
 
 ```bash
-git clone https://bitbucket.org/WORKSPACE/rt-analytics-demos.git
+git clone https://github.com/alijaalejandro/rt-analytics-demos.git
 cd rt-analytics-demos
 ```
 
