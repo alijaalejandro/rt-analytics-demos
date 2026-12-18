@@ -33,7 +33,8 @@ command -v duckdb >/dev/null || error "No encuentro duckdb. Activa el entorno: s
 
 DUCKDB="duckdb"
 plataforma="$(duckdb -csv -noheader -c 'PRAGMA platform' 2>/dev/null | tail -1)"
-if [ "$plataforma" = "osx_amd64" ]; then
+# Con Rosetta, DuckDB antepone códigos de color a la respuesta: se busca el texto, no la igualdad.
+if [[ "$plataforma" == *osx_amd64* ]]; then
     [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = "1" ] ||
         error "La UI de DuckDB $VERSION no está disponible para Mac Intel. Usa la Terminal: duckdb -f 04_consultas_ui.sql"
     [ -x "$NATIVO/bin/duckdb" ] || instalar_nativo ||
