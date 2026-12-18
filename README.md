@@ -1,4 +1,5 @@
 # Real-Time Analytics · demos de clase
+Gonzalo contribution
 
 Material de las dos sesiones de **Real-Time Analytics** del Máster en Big Data & Analytics (UFV, diciembre de 2026).
 Un mismo generador de eventos de navegación web se analiza con tres motores, de menos a más infraestructura:
