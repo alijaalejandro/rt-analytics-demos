@@ -16,7 +16,7 @@ Un mismo generador de eventos de navegación web se analiza con tres motores, de
 slides/sesion-1-teoria.html   Diapositivas de la sesión 1 (ábrelas con doble clic; flechas para avanzar)
 TUTORIAL.html                 Guía paso a paso de la sesión 2, con lo que debe salir en pantalla
 demos/generate_events.py      Generador de eventos (solo librería estándar de Python)
-demos/1-duckdb/               Demo 1: SQL numerado 00→03 y panel en vivo
+demos/1-duckdb/               Demo 1: SQL numerado 00→04, panel en vivo e interfaz web
 demos/2-clickhouse/           Demo 2: consultas para el playground público
 demos/3-tinybird/             Demo 3: data source y endpoints de Tinybird
 tests/smoke_test.sh           Prueba automática de la demo 1 (~30 s)
@@ -66,6 +66,16 @@ duckdb -f 00_crear_historico.sql
 duckdb -f 01_explorar_historico.sql
 ```
 
+**Opcional: ver los datos en el navegador.** Abre la interfaz web de DuckDB y pega las consultas de `04_consultas_ui.sql`
+(Ctrl+C para salir):
+
+```bash
+bash abrir_ui.sh                   # Windows: duckdb -ui
+```
+
+La UI no existe para Mac Intel. Si tu Mac tiene chip Apple pero tu Python es de Intel (aviso de «Rosetta»),
+el script instala una vez un DuckDB nativo en `~/.duckdb-nativo`.
+
 **Terminal B**: arranca el flujo de eventos en tiempo real
 
 ```bash
@@ -109,6 +119,7 @@ Tinybird y ClickHouse Cloud piden un token o una contraseña. Se pasan como vari
 | «Falta historico.parquet» | Ejecuta `duckdb -f 00_crear_historico.sql` dentro de `demos/1-duckdb` |
 | «No hay eventos todavía» | Lanza el generador desde `demos/`, no desde `demos/1-duckdb` |
 | Usuarios activos a 0 con el generador en marcha | Borra los eventos antiguos: `rm demos/events/live.ndjson` |
+| `duckdb -ui` da «Failed to download extension "ui"» (HTTP 404) | Usa `bash abrir_ui.sh`. En un Mac Intel no hay UI: `duckdb -f 04_consultas_ui.sql` |
 | El panel va lento tras mucho rato | El fichero vivo ha crecido: bórralo como en la fila anterior |
 
 Más casos en la última sección de `TUTORIAL.html`.

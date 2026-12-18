@@ -132,11 +132,12 @@ duckdb -f 01_explorar_historico.sql</pre></div>
 Cada consulta tarda centésimas de segundo sobre 5 millones de filas, sin servidor. En el último bloque (EXPLAIN ANALYZE) busca la línea «Data Read»: para contar por país DuckDB lee alrededor de 2 MB de un fichero de 40 MB, porque solo toca la columna <code>country</code>. Es la diapositiva de filas contra columnas, medida.</div>
 
 <h3><span class="n">1.2</span> La versión visual (opcional)</h3>
-<div class="cmd"><pre>duckdb -ui</pre></div>
+<div class="cmd"><pre>bash abrir_ui.sh</pre></div>
 <p>Abre un cuaderno en el navegador conectado a tu DuckDB local. Pega, por ejemplo:</p>
 <div class="cmd"><pre>SELECT country, device, count(*) AS eventos
 FROM 'historico.parquet'
 GROUP BY ALL ORDER BY eventos DESC;</pre></div>
+<p>Más consultas en <code>04_consultas_ui.sql</code>. En Windows, abre la UI con <code>duckdb -ui</code>. La UI no existe para Mac Intel: allí usa <code>duckdb -f 04_consultas_ui.sql</code>. En un Mac con chip Apple y Python de Intel (aviso de «Rosetta»), el script instala una vez un DuckDB nativo en <code>~/.duckdb-nativo</code>.</p>
 <p>Para salir: cierra la pestaña y pulsa <code>Ctrl + C</code> en la Terminal (o escribe <code>.quit</code>).</p>
 
 <h3><span class="n">1.3</span> Arranca el flujo de eventos</h3>
@@ -285,6 +286,7 @@ python3 generate_events.py --sink clickhouse --rate 50</pre></div>
     <tr><td>El panel dice «Falta historico.parquet»</td><td>Ejecuta el paso 0.5 dentro de <code>~/rt-analytics-demos/demos/1-duckdb</code>.</td></tr>
     <tr><td>El panel dice «No hay eventos todavía»</td><td>El generador debe lanzarse desde <code>~/rt-analytics-demos/demos</code> (no desde <code>1-duckdb</code>), para que escriba en <code>~/rt-analytics-demos/demos/events</code>.</td></tr>
     <tr><td>Usuarios activos a 0 con el generador en marcha</td><td>Eventos antiguos con otra hora. Borra el fichero y relanza: <code>rm ~/rt-analytics-demos/demos/events/live.ndjson</code>.</td></tr>
+    <tr><td><code>duckdb -ui</code> no puede descargar la extensión «ui» (HTTP 404)</td><td>Usa <code>bash abrir_ui.sh</code>. En un Mac Intel no hay UI: <code>duckdb -f 04_consultas_ui.sql</code>.</td></tr>
     <tr><td>El panel va lento tras mucho rato</td><td>El fichero vivo ha crecido. Bórralo como en la fila anterior.</td></tr>
     <tr><td><code>Falta la variable de entorno TB_HOST</code></td><td>Los <code>export</code> solo valen en la ventana donde se escribieron. Repite el paso 3.4.</td></tr>
     <tr><td>Tinybird responde HTTP 403</td><td>Token de otra rama o mal pegado. Repite <code>tb --branch=clase token copy "admin"</code>.</td></tr>
